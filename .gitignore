@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Laptop build outputs
+dist/
+*.exe
+
+# Android build outputs & caches
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+*.apk
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

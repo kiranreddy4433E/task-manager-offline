@@ -1,0 +1,10 @@
+{
+  "appId": "com.chandrakiran.taskmanager",
+  "appName": "Task Manager",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#5c5cde"
+    }
+  }
+}

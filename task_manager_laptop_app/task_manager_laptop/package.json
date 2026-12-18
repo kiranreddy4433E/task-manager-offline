@@ -1,0 +1,40 @@
+{
+  "name": "task-manager-desktop",
+  "version": "1.0.0",
+  "author": "Chandra Kiran Reddy",
+  "description": "Offline-first Task Manager for Laptop/Desktop with system tray background reminders and local storage.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable",
+    "dist:installer": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.chandrakiran.taskmanager.desktop",
+    "productName": "Task Manager",
+    "forceCodeSigning": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "www/**/*"
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": ["portable", "nsis"]
+    },
+    "mac": {
+      "target": ["dmg"]
+    },
+    "linux": {
+      "target": ["AppImage"]
+    }
+  }
+}

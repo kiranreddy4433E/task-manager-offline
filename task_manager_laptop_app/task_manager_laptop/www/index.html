@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Task Manager — Offline Date &amp; Week Planner</title>
+<style>
+  :root,
+  html[data-theme="light"],
+  body[data-theme="light"] {
+    --bg: #f3f6fb;
+    --surface: #ffffff;
+    --topbar-bg: rgba(255, 255, 255, 0.92);
+    --surface-subtle: #f8fafc;
+    --surface-hover: #eef2f7;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-soft: #94a3b8;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --primary-border: #bfdbfe;
+    --success: #059669;
+    --success-soft: #ecfdf5;
+    --success-border: #a7f3d0;
+    --warning: #d97706;
+    --warning-soft: #fffbeb;
+    --danger: #e11d48;
+    --danger-soft: #fff1f2;
+    --danger-border: #fecdd3;
+    --overdue-bg: #fff5f6;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09);
+    --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.18);
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 18px;
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"],
+  body[data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #131c31;
+    --topbar-bg: rgba(19, 28, 49, 0.94);
+    --surface-subtle: #19243d;
+    --surface-hover: #243252;
+    --border: #253352;
+    --border-strong: #374a73;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-soft: #64748b;
+    --primary: #3b82f6;
+    --primary-hover: #60a5fa;
+    --primary-soft: rgba(59, 130, 246, 0.18);
+    --primary-border: rgba(59, 130, 246, 0.42);
+    --success: #10b981;
+    --success-soft: rgba(16, 185, 129, 0.16);
+    --success-border: rgba(16, 185, 129, 0.4);
+    --warning: #f59e0b;
+    --warning-soft: rgba(245, 158, 11, 0.16);
+    --danger: #fb7185;
+    --danger-soft: rgba(244, 63, 94, 0.18);
+    --danger-border: rgba(244, 63, 94, 0.45);
+    --overdue-bg: rgba(244, 63, 94, 0.1);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 22px 48px rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 16px);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.45;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+
+  /* Top App Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--topbar-bg);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--primary), #4f46e5);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 1.15rem;
+    font-weight: 800;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    flex-shrink: 0;
+  }
+  .brand-text h1 {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+  .brand-text span {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .status-pill {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .status-pill.ok {
+    background: var(--success-soft);
+    border-color: var(--success-border);
+    color: var(--success);
+  }
+  .status-pill.warn {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+    color: var(--danger);
+    cursor: pointer;
+  }
+
+  /* Buttons */
+  button {
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s, color 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    user-select: none;
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    padding: 11px 16px;
+    min-height: 44px;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+  }
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+  .btn-ghost {
+    background: var(--surface-subtle);
+    color: var(--text);
+    border-color: var(--border);
+    padding: 7px 12px;
+    min-height: 36px;
+    font-size: 0.82rem;
+  }
+  .btn-ghost:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+  .btn-danger-soft {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-color: var(--danger-border);
+    padding: 7px 11px;
+    min-height: 34px;
+    font-size: 0.8rem;
+  }
+  .btn-danger-soft:hover {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  /* Main Responsive Layout */
+  .app-shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 880px) {
+    .app-shell {
+      grid-template-columns: 1fr;
+      padding: 14px;
+      gap: 16px;
+    }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Sidebar */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: sticky;
+    top: 78px;
+  }
+  @media (max-width: 880px) {
+    .sidebar {
+      position: static;
+    }
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .stat-tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+  }
+  .stat-num {
+    font-size: 1.2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text);
+  }
+  .stat-num.danger { color: var(--danger); }
+  .stat-num.success { color: var(--success); }
+  .stat-num.primary { color: var(--primary); }
+  .stat-label {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .section-title {
+    margin: 0 0 12px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--text-muted);
+    margin: 10px 0 4px;
+  }
+  input[type="text"],
+  input[type="date"],
+  input[type="time"],
+  input[type="search"],
+  select {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.93rem;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  }
+  input:focus, select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+    background: var(--surface);
+  }
+  input.input-error {
+    border-color: var(--danger) !important;
+    box-shadow: 0 0 0 3px var(--danger-soft) !important;
+  }
+
+  /* Priority Picker */
+  .priority-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .prio-btn {
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 0.8rem;
+    border-radius: 9px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .prio-btn.active[data-prio="low"] {
+    background: var(--success-soft);
+    border-color: var(--success);
+    color: var(--success);
+  }
+  .prio-btn.active[data-prio="medium"] {
+    background: var(--warning-soft);
+    border-color: var(--warning);
+    color: var(--warning);
+  }
+  .prio-btn.active[data-prio="high"] {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  /* Reminder Box */
+  .reminder-box {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 11px 12px;
+    margin: 12px 0;
+  }
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .switch-row > span:first-child {
+    font-size: 0.88rem;
+    font-weight: 650;
+  }
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--border-strong);
+    transition: background 0.2s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+  }
+  .switch input:checked + .slider {
+    background: var(--primary);
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(20px);
+  }
+  .reminder-fields {
+    margin-top: 8px;
+  }
+  .reminder-fields.hidden {
+    display: none;
+  }
+  .quick-timers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .chip-btn {
+    background: var(--surface);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
+    padding: 5px 10px;
+    min-height: 30px;
+    font-size: 0.78rem;
+    border-radius: 999px;
+  }
+  .chip-btn:hover {
+    background: var(--primary-soft);
+  }
+
+  .backup-row {
+    display: flex;
+    gap: 8px;
+  }
+  .backup-row button {
+    flex: 1;
+  }
+
+  /* Alarm Sound Settings */
+  .sound-meta {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin: 6px 0 8px;
+    word-break: break-word;
+  }
+  .sound-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sound-actions button {
+    flex: 1;
+  }
+
+  /* Main Workspace */
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .segmented {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .seg-btn {
+    background: transparent;
+    color: var(--text-muted);
+    padding: 7px 14px;
+    min-height: 34px;
+    font-size: 0.84rem;
+    border-radius: 8px;
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+  }
+
+  .search-wrap {
+    flex: 1 1 210px;
+    max-width: 300px;
+  }
+  .search-wrap input {
+    min-height: 38px;
+    font-size: 0.86rem;
+    border-radius: 999px;
+    padding: 6px 14px;
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .filter-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .filter-chip {
+    background: var(--surface-subtle);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 12px;
+    min-height: 30px;
+    font-size: 0.78rem;
+  }
+  .filter-chip.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: var(--primary-border);
+  }
+
+  .date-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+  }
+  .date-nav input[type="date"] {
+    width: auto;
+    min-height: 36px;
+    padding: 4px 10px;
+    font-weight: 600;
+    background: var(--surface);
+  }
+  .date-heading {
+    font-weight: 700;
+    font-size: 0.94rem;
+    margin-right: auto;
+  }
+
+  /* Task Cards */
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .task-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 13px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s, box-shadow 0.15s, opacity 0.2s;
+    animation: slideIn 0.18s ease;
+  }
+  .task-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+  .task-card.overdue {
+    border-left: 4px solid var(--danger);
+    background: var(--overdue-bg);
+  }
+  .task-card.completed {
+    opacity: 0.72;
+  }
+  .check-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--border-strong);
+    background: transparent;
+    color: transparent;
+    padding: 0;
+    margin-top: 2px;
+    flex-shrink: 0;
+    font-size: 0.85rem;
+  }
+  .check-circle:hover {
+    border-color: var(--success);
+  }
+  .task-card.completed .check-circle {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+  }
+  .task-body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .task-title {
+    font-size: 0.96rem;
+    font-weight: 600;
+    word-break: break-word;
+    margin: 0 0 6px;
+  }
+  .task-card.completed .task-title {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+  .task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .badge {
+    font-size: 0.73rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .badge.alarm {
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary);
+  }
+  .badge.overdue {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+    color: var(--danger);
+  }
+  .badge.prio-high {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-color: transparent;
+  }
+  .badge.prio-medium {
+    background: var(--warning-soft);
+    color: var(--warning);
+    border-color: transparent;
+  }
+  .badge.prio-low {
+    background: var(--success-soft);
+    color: var(--success);
+    border-color: transparent;
+  }
+  .task-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Week View Grid */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .day-column {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .day-column.today {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 1px var(--primary-border);
+  }
+  .day-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .day-header h3 {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .day-date {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .day-column .task-card {
+    padding: 10px 11px;
+    gap: 9px;
+  }
+  .day-column .task-actions {
+    flex-direction: column;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 36px 20px;
+    color: var(--text-muted);
+    background: var(--surface-subtle);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+  }
+  .empty-state .emoji {
+    font-size: 1.9rem;
+    margin-bottom: 6px;
+    display: block;
+  }
+  .empty-state strong {
+    display: block;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(4px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-box {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: var(--shadow-lg);
+    animation: slideIn 0.18s ease;
+  }
+  .modal-box h2 {
+    margin: 0 0 12px;
+    font-size: 1.18rem;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .alarm-box {
+    text-align: center;
+  }
+  .alarm-ring {
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 10px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: grid;
+    place-items: center;
+    font-size: 1.7rem;
+  }
+  #alarmText {
+    font-size: 1.05rem;
+    font-weight: 650;
+    margin: 8px 0 14px;
+    word-break: break-word;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 1200;
+    max-width: 90vw;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body data-theme="light">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-icon">✓</div>
+      <div class="brand-text">
+        <h1>Task Manager</h1>
+        <span>100% Offline • Date &amp; Week Planner</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="status-pill ok" id="storagePill">Local Storage</span>
+      <span class="status-pill" id="alarmPill">Checking Alarms…</span>
+      <button type="button" class="btn-ghost" id="testSoundBtn" title="Test reminder chime">Sound</button>
+      <button type="button" class="btn-ghost" id="testAlarmBtn" title="Trigger full alarm modal with Snooze & Dismiss in 3 seconds">Test Alarm</button>
+      <button type="button" class="btn-ghost" id="themeToggleBtn" title="Switch light / dark theme" aria-label="Toggle theme">🌙 Dark</button>
+    </div>
+  </div>
+</header>
+
+<main class="app-shell">
+  <!-- Left Sidebar: Stats + Add Task + Local Backup -->
+  <aside class="sidebar">
+    <section class="stats-grid" aria-label="Task summary">
+      <div class="stat-tile">
+        <div class="stat-num primary" id="statToday">0</div>
+        <div class="stat-label">Today</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num" id="statPending">0</div>
+        <div class="stat-label">Pending</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num success" id="statDone">0</div>
+        <div class="stat-label">Done</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num danger" id="statOverdue">0</div>
+        <div class="stat-label">Overdue</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">
+        <span>Add New Task</span>
+        <span style="font-size:0.74rem;font-weight:500;color:var(--text-muted);" id="composerHint">Local only</span>
+      </h2>
+
+      <form id="taskForm" autocomplete="off">
+        <label class="field-label" for="taskText">Task Description</label>
+        <input type="text" id="taskText" placeholder="e.g., Pay electricity bill, finish API module…" maxlength="180" />
+
+        <label class="field-label" for="taskDate">Date (Built-in Calendar)</label>
+        <input type="date" id="taskDate" />
+
+        <label class="field-label">Priority</label>
+        <div class="priority-group" id="priorityGroup">
+          <button type="button" class="prio-btn" data-prio="low">Low</button>
+          <button type="button" class="prio-btn active" data-prio="medium">Medium</button>
+          <button type="button" class="prio-btn" data-prio="high">High</button>
+        </div>
+
+        <div class="reminder-box">
+          <label class="switch-row">
+            <span>Set Reminder Alarm</span>
+            <span class="switch">
+              <input type="checkbox" id="enableReminder" checked />
+              <span class="slider"></span>
+            </span>
+          </label>
+          <div class="reminder-fields" id="reminderFields">
+            <label class="field-label" for="taskTime">Alarm Time</label>
+            <input type="time" id="taskTime" />
+            <div class="quick-timers">
+              <button type="button" class="chip-btn" data-quick-minutes="10">+10m</button>
+              <button type="button" class="chip-btn" data-quick-minutes="30">+30m</button>
+              <button type="button" class="chip-btn" data-quick-minutes="60">+1h</button>
+              <button type="button" class="chip-btn" data-quick-minutes="180">+3h</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" id="saveTaskBtn" class="btn-primary" style="width:100%;">+ Save Task</button>
+      </form>
+    </section>
+
+    <section class="card" style="padding:14px 16px;">
+      <h2 class="section-title" style="margin-bottom:8px;font-size:0.86rem;">Alarm Sound (Offline)</h2>
+      <select id="alarmSoundSelect" aria-label="Select alarm sound">
+        <option value="scifi">Sci-Fi HUD Alert (Built-in)</option>
+        <option value="chime">Classic Chime (Built-in)</option>
+        <option value="custom">Custom Audio File (Local)</option>
+      </select>
+      <div class="sound-meta" id="customAudioLabel">No custom MP3/WAV/OGG uploaded yet.</div>
+      <div class="sound-actions">
+        <button type="button" class="btn-ghost" id="uploadAudioBtn">Upload Audio</button>
+        <button type="button" class="btn-danger-soft" id="removeAudioBtn" style="display:none;">Remove</button>
+        <input type="file" id="audioFileInput" accept="audio/*" style="display:none;" />
+      </div>
+    </section>
+
+    <section class="card" style="padding:14px 16px;">
+      <h2 class="section-title" style="margin-bottom:10px;font-size:0.86rem;">Local Backup (No Cloud)</h2>
+      <div class="backup-row">
+        <button type="button" class="btn-ghost" id="exportBtn">Export JSON</button>
+        <button type="button" class="btn-ghost" id="importBtn">Import JSON</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none;" />
+      </div>
+    </section>
+  </aside>
+
+  <!-- Right Main Workspace -->
+  <section class="workspace card">
+    <div class="toolbar">
+      <div class="segmented" role="tablist" aria-label="View mode">
+        <button type="button" class="seg-btn active" data-view="day" role="tab">Day View</button>
+        <button type="button" class="seg-btn" data-view="week" role="tab">Week View</button>
+        <button type="button" class="seg-btn" data-view="all" role="tab">All Tasks</button>
+      </div>
+      <div class="search-wrap">
+        <input type="search" id="searchInput" placeholder="Search tasks…" aria-label="Search tasks" />
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-chips" id="filterChips">
+        <button type="button" class="filter-chip active" data-filter="all">All</button>
+        <button type="button" class="filter-chip" data-filter="pending">Pending</button>
+        <button type="button" class="filter-chip" data-filter="overdue">Overdue</button>
+        <button type="button" class="filter-chip" data-filter="completed">Completed</button>
+      </div>
+      <span style="font-size:0.78rem;color:var(--text-muted);" id="resultCount">0 tasks</span>
+    </div>
+
+    <!-- Day View Controls -->
+    <div id="dayNavBar" class="date-nav">
+      <span class="date-heading" id="selectedDateLabel">Today</span>
+      <button type="button" class="btn-ghost" id="prevDayBtn" aria-label="Previous day">←</button>
+      <input type="date" id="viewDatePicker" aria-label="Pick view date" />
+      <button type="button" class="btn-ghost" id="todayBtn">Today</button>
+      <button type="button" class="btn-ghost" id="nextDayBtn" aria-label="Next day">→</button>
+    </div>
+
+    <div id="viewContainer"></div>
+  </section>
+</main>
+
+<!-- Alarm Modal -->
+<div id="alarmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="alarmTitle">
+  <div class="modal-box alarm-box">
+    <div class="alarm-ring">⏰</div>
+    <h2 id="alarmTitle">Task Reminder</h2>
+    <p id="alarmText"></p>
+    <div class="modal-actions" style="justify-content:center;">
+      <button type="button" class="btn-primary" id="alarmCompleteBtn" style="min-height:40px;padding:8px 16px;">Complete</button>
+      <button type="button" class="btn-ghost" id="alarmSnoozeBtn">Snooze 5m</button>
+      <button type="button" class="btn-danger-soft" id="alarmDismissBtn">Dismiss</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Task Modal -->
+<div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="modal-box">
+    <h2 id="editTitle">Edit Task</h2>
+    <label class="field-label" for="editTaskText">Description</label>
+    <input type="text" id="editTaskText" maxlength="180" />
+
+    <label class="field-label" for="editTaskDate">Date</label>
+    <input type="date" id="editTaskDate" />
+
+    <label class="field-label" for="editTaskPriority">Priority</label>
+    <select id="editTaskPriority">
+      <option value="low">Low</option>
+      <option value="medium">Medium</option>
+      <option value="high">High</option>
+    </select>
+
+    <div class="reminder-box" style="margin-bottom:0;">
+      <label class="switch-row">
+        <span>Enable Reminder Alarm</span>
+        <span class="switch">
+          <input type="checkbox" id="editEnableReminder" />
+          <span class="slider"></span>
+        </span>
+      </label>
+      <div class="reminder-fields" id="editReminderFields">
+        <label class="field-label" for="editTaskTime">Alarm Time</label>
+        <input type="time" id="editTaskTime" />
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="editCancelBtn">Cancel</button>
+      <button type="button" class="btn-primary" id="editSaveBtn" style="min-height:40px;padding:8px 16px;">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  (function () {
+    const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const CHANNEL_ID = 'task-reminders';
+    const LocalNotifications = window.Capacitor && window.Capacitor.Plugins
+      ? window.Capacitor.Plugins.LocalNotifications
+      : null;
+    const isCapacitorNative = Boolean(
+      window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()
+    );
+    const desktopAPI = window.desktopAPI || null;
+
+    let tasks = [];
+    let currentView = 'day'; // 'day' | 'week' | 'all'
+    let currentFilter = 'all'; // 'all' | 'pending' | 'overdue' | 'completed'
+    let selectedPriority = 'medium';
+    let activeAlarmTaskId = null;
+    let editingTaskId = null;
+    let audioCtx = null;
+    let alarmRingTimer = null;
+    let alarmSoundMode = 'scifi'; // 'scifi' | 'chime' | 'custom'
+    let customAudioUrl = null;
+    let customAudioEl = null;
+    let customAudioName = '';
+    let initialized = false;
+
+    // --- Safe Storage ---
+    function storageGet(key, fallback) {
+      try {
+        const val = window.localStorage.getItem(key);
+        return val === null ? fallback : val;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function storageSet(key, val) {
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (_) {}
+    }
+
+    // --- Date & Formatting Helpers ---
+    function formatLocalDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatLocalTime(d) {
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function parseLocalDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0);
+    }
+
+    function parseTaskDateTime(dateStr, timeStr) {
+      if (!dateStr || !timeStr) return null;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const [hh, mm] = timeStr.split(':').map(Number);
+      if (!y || !m || !d || Number.isNaN(hh) || Number.isNaN(mm)) return null;
+      return new Date(y, m - 1, d, hh, mm, 0, 0);
+    }
+
+    function prettyDate(dateStr) {
+      const todayStr = formatLocalDate(new Date());
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      if (dateStr === todayStr) return 'Today';
+      if (dateStr === formatLocalDate(tomorrow)) return 'Tomorrow';
+      return parseLocalDate(dateStr).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function nextNotifId() {
+      let counter = parseInt(storageGet('task_notif_counter', '100'), 10);
+      if (Number.isNaN(counter)) counter = 100;
+      counter = (counter % 2147483000) + 1;
+      storageSet('task_notif_counter', String(counter));
+      return counter;
+    }
+
+    function isTaskOverdue(task) {
+      if (task.completed || !task.reminderEnabled || !task.time) return false;
+      const dt = parseTaskDateTime(task.date, task.time);
+      return Boolean(dt && dt.getTime() < Date.now());
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // --- Theme ---
+    function applyTheme(theme) {
+      const mode = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', mode);
+      document.body.setAttribute('data-theme', mode);
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) {
+        btn.textContent = mode === 'dark' ? '☀️ Light' : '🌙 Dark';
+      }
+      storageSet('task_theme', mode);
+    }
+
+    // --- Local IndexedDB for Custom Alarm Audio (No Cloud) ---
+    function openAudioDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+        const req = window.indexedDB.open('TaskManagerAudioDB', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('clips')) {
+            db.createObjectStore('clips');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveCustomAudioToDB(file) {
+      const db = await openAudioDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('clips', 'readwrite');
+        tx.objectStore('clips').put({ blob: file, name: file.name }, 'alarm');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function loadCustomAudioFromDB() {
+      try {
+        const db = await openAudioDB();
+        const record = await new Promise((resolve, reject) => {
+          const tx = db.transaction('clips', 'readonly');
+          const req = tx.objectStore('clips').get('alarm');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        if (record && record.blob) {
+          if (customAudioUrl) URL.revokeObjectURL(customAudioUrl);
+          customAudioUrl = URL.createObjectURL(record.blob);
+          customAudioName = record.name || 'Custom audio';
+          customAudioEl = new Audio(customAudioUrl);
+          customAudioEl.preload = 'auto';
+        }
+      } catch (_) {}
+      updateAudioUI();
+    }
+
+    async function deleteCustomAudioFromDB() {
+      try {
+        const db = await openAudioDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('clips', 'readwrite');
+          tx.objectStore('clips').delete('alarm');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) {}
+      if (customAudioEl) {
+        customAudioEl.pause();
+        customAudioEl.currentTime = 0;
+        customAudioEl = null;
+      }
+      if (customAudioUrl) {
+        URL.revokeObjectURL(customAudioUrl);
+        customAudioUrl = null;
+      }
+      customAudioName = '';
+      if (alarmSoundMode === 'custom') {
+        alarmSoundMode = 'scifi';
+        storageSet('task_alarm_sound', alarmSoundMode);
+      }
+      updateAudioUI();
+    }
+
+    function updateAudioUI() {
+      const sel = document.getElementById('alarmSoundSelect');
+      const label = document.getElementById('customAudioLabel');
+      const removeBtn = document.getElementById('removeAudioBtn');
+      if (sel) sel.value = alarmSoundMode;
+      if (label) {
+        label.textContent = customAudioName
+          ? `Saved locally: ${customAudioName}`
+          : 'No custom MP3/WAV/OGG uploaded yet.';
+      }
+      if (removeBtn) {
+        removeBtn.style.display = customAudioName ? 'inline-flex' : 'none';
+      }
+    }
+
+    // --- Offline Alarm Sounds (Sci-Fi HUD Alert, Classic Chime, Custom Audio) ---
+    function ensureAudioCtx() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSciFiAlert() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // Rising power-up sweep (futuristic reactor hum)
+      const sweep = ctx.createOscillator();
+      const sweepGain = ctx.createGain();
+      sweep.type = 'sawtooth';
+      sweep.frequency.setValueAtTime(140, now);
+      sweep.frequency.exponentialRampToValueAtTime(620, now + 0.42);
+      sweepGain.gain.setValueAtTime(0.001, now);
+      sweepGain.gain.exponentialRampToValueAtTime(0.11, now + 0.14);
+      sweepGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1800, now);
+
+      sweep.connect(filter);
+      filter.connect(sweepGain);
+      sweepGain.connect(ctx.destination);
+      sweep.start(now);
+      sweep.stop(now + 0.52);
+
+      // Sharp HUD telemetry pulses
+      [880, 1174.66, 1567.98].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t = now + 0.42 + i * 0.11;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.2);
+      });
+    }
+
+    function playClassicChime() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.13);
+        gain.gain.setValueAtTime(0.001, now + i * 0.13);
+        gain.gain.exponentialRampToValueAtTime(0.2, now + i * 0.13 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.36);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.13);
+        osc.stop(now + i * 0.13 + 0.4);
+      });
+    }
+
+    function playChime() {
+      try {
+        if (alarmSoundMode === 'custom' && customAudioEl) {
+          customAudioEl.loop = false;
+          customAudioEl.currentTime = 0;
+          const p = customAudioEl.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => playSciFiAlert());
+          }
+          return;
+        }
+        if (alarmSoundMode === 'chime') {
+          playClassicChime();
+          return;
+        }
+        playSciFiAlert();
+      } catch (_) {}
+    }
+
+    // --- Storage Load & Save ---
+    function loadTasks() {
+      try {
+        const raw = JSON.parse(storageGet('tasks', '[]'));
+        let migrated = false;
+        tasks = Array.isArray(raw) ? raw.map(t => {
+          const needsId = typeof t.id !== 'number' || !Number.isInteger(t.id) || t.id <= 0;
+          if (needsId) migrated = true;
+          return {
+            id: needsId ? nextNotifId() : t.id,
+            text: String(t.text || ''),
+            date: String(t.date || formatLocalDate(new Date())),
+            time: t.time || '',
+            priority: ['low', 'medium', 'high'].includes(t.priority) ? t.priority : 'medium',
+            reminderEnabled: t.reminderEnabled !== undefined ? Boolean(t.reminderEnabled) : Boolean(t.time),
+            completed: Boolean(t.completed),
+            alarmFired: Boolean(t.alarmFired)
+          };
+        }) : [];
+        if (migrated) saveTasks();
+      } catch (_) {
+        tasks = [];
+      }
+    }
+
+    function saveTasks() {
+      storageSet('tasks', JSON.stringify(tasks));
+      if (desktopAPI && typeof desktopAPI.syncTasks === 'function') {
+        try { desktopAPI.syncTasks(tasks); } catch (_) {}
+      }
+    }
+
+    // --- Cross-Platform Alarm Engine ---
+    async function initAlarmEngine() {
+      const pill = document.getElementById('alarmPill');
+      if (!pill) return;
+
+      if (desktopAPI) {
+        pill.textContent = 'Desktop Tray Alarms On';
+        pill.className = 'status-pill ok';
+        try { desktopAPI.syncTasks(tasks); } catch (_) {}
+        if (typeof desktopAPI.onAlarmTriggered === 'function') {
+          desktopAPI.onAlarmTriggered((task) => {
+            const found = tasks.find(t => t.id === task.id);
+            if (found) {
+              found.alarmFired = true;
+              saveTasks();
+              triggerAlarmModal(found, false);
+            }
+          });
+        }
+        return;
+      }
+
+      if (LocalNotifications) {
+        try {
+          if (isCapacitorNative) {
+            await LocalNotifications.createChannel({
+              id: CHANNEL_ID,
+              name: 'Task Reminders',
+              description: 'Exact offline alarms for scheduled tasks',
+              importance: 5,
+              visibility: 1,
+              vibration: true,
+              lights: true
+            });
+          }
+          let perm = await LocalNotifications.checkPermissions();
+          if (perm.display !== 'granted') perm = await LocalNotifications.requestPermissions();
+
+          let exactOk = true;
+          if (isCapacitorNative && typeof LocalNotifications.checkExactNotificationSetting === 'function') {
+            const exact = await LocalNotifications.checkExactNotificationSetting();
+            exactOk = exact.exact_alarm === 'granted';
+          }
+
+          if (perm.display === 'granted' && exactOk) {
+            pill.textContent = 'Phone Alarms Ready';
+            pill.className = 'status-pill ok';
+            pill.onclick = null;
+          } else if (perm.display !== 'granted') {
+            pill.textContent = 'Allow Notifications';
+            pill.className = 'status-pill warn';
+            pill.onclick = async () => {
+              await LocalNotifications.requestPermissions();
+              initAlarmEngine();
+            };
+          } else {
+            pill.textContent = 'Allow Exact Alarms';
+            pill.className = 'status-pill warn';
+            pill.onclick = async () => {
+              if (typeof LocalNotifications.changeExactNotificationSetting === 'function') {
+                await LocalNotifications.changeExactNotificationSetting();
+              }
+              initAlarmEngine();
+            };
+          }
+
+          for (const t of tasks) {
+            if (!t.completed && t.reminderEnabled && t.time) {
+              const dt = parseTaskDateTime(t.date, t.time);
+              if (dt && dt.getTime() > Date.now()) await scheduleNativeNotification(t);
+            }
+          }
+          return;
+        } catch (_) {}
+      }
+
+      pill.textContent = 'Browser Mode';
+      pill.className = 'status-pill';
+    }
+
+    async function scheduleNativeNotification(task) {
+      if (!LocalNotifications || !task.reminderEnabled || !task.time || task.completed) return;
+      const at = parseTaskDateTime(task.date, task.time);
+      if (!at || at.getTime() <= Date.now()) return;
+      try {
+        await LocalNotifications.cancel({ notifications: [{ id: task.id }] });
+        await LocalNotifications.schedule({
+          notifications: [{
+            id: task.id,
+            title: 'Task Reminder',
+            body: task.text,
+            schedule: { at, allowWhileIdle: true },
+            channelId: CHANNEL_ID,
+            foreground: true,
+            autoCancel: true,
+            isExactNotification: true,
+            extra: { taskId: task.id, date: task.date }
+          }]
+        });
+      } catch (_) {}
+    }
+
+    async function cancelNativeNotification(id) {
+      if (!LocalNotifications) return;
+      try { await LocalNotifications.cancel({ notifications: [{ id }] }); } catch (_) {}
+    }
+
+    // --- Filtering & Rendering ---
+    function matchesFilterAndSearch(task) {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      if (query && !task.text.toLowerCase().includes(query)) return false;
+      if (currentFilter === 'pending') return !task.completed;
+      if (currentFilter === 'completed') return task.completed;
+      if (currentFilter === 'overdue') return isTaskOverdue(task);
+      return true;
+    }
+
+    function sortTasks(list) {
+      const prioRank = { high: 0, medium: 1, low: 2 };
+      return [...list].sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        const ta = a.reminderEnabled && a.time ? a.time : '99:99';
+        const tb = b.reminderEnabled && b.time ? b.time : '99:99';
+        if (ta !== tb) return ta.localeCompare(tb);
+        return (prioRank[a.priority] ?? 1) - (prioRank[b.priority] ?? 1);
+      });
+    }
+
+    function updateStats() {
+      const todayStr = formatLocalDate(new Date());
+      document.getElementById('statToday').textContent = tasks.filter(t => t.date === todayStr && !t.completed).length;
+      document.getElementById('statPending').textContent = tasks.filter(t => !t.completed).length;
+      document.getElementById('statDone').textContent = tasks.filter(t => t.completed).length;
+      document.getElementById('statOverdue').textContent = tasks.filter(isTaskOverdue).length;
+    }
+
+    function taskCardHtml(task, showDateBadge) {
+      const overdue = isTaskOverdue(task);
+      const prioLabel = task.priority.charAt(0).toUpperCase() + task.priority.slice(1);
+      const alarmBadge = task.reminderEnabled && task.time
+        ? `<span class="badge ${overdue ? 'overdue' : 'alarm'}">⏰ ${escapeHtml(task.time)}${overdue ? ' • Overdue' : ''}</span>`
+        : `<span class="badge">No alarm</span>`;
+      const dateBadge = showDateBadge
+        ? `<span class="badge">📅 ${escapeHtml(prettyDate(task.date))}</span>`
+        : '';
+
+      return `
+        <article class="task-card ${task.completed ? 'completed' : ''} ${overdue ? 'overdue' : ''}">
+          <button type="button" class="check-circle" data-action="toggle" data-id="${task.id}" aria-label="${task.completed ? 'Mark pending' : 'Mark complete'}">✓</button>
+          <div class="task-body">
+            <div class="task-title">${escapeHtml(task.text)}</div>
+            <div class="task-meta">
+              ${dateBadge}
+              ${alarmBadge}
+              <span class="badge prio-${task.priority}">${prioLabel}</span>
+            </div>
+          </div>
+          <div class="task-actions">
+            <button type="button" class="btn-ghost" data-action="edit" data-id="${task.id}">Edit</button>
+            <button type="button" class="btn-danger-soft" data-action="delete" data-id="${task.id}">Delete</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function getWeekDates() {
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+      return WEEKDAYS.map((day, idx) => {
+        const d = new Date(start);
+        d.setDate(start.getDate() + idx);
+        return { day, dateStr: formatLocalDate(d) };
+      });
+    }
+
+    function render() {
+      updateStats();
+      const container = document.getElementById('viewContainer');
+      const dayNavBar = document.getElementById('dayNavBar');
+      const viewDate = document.getElementById('viewDatePicker').value || formatLocalDate(new Date());
+
+      dayNavBar.style.display = currentView === 'day' ? 'flex' : 'none';
+      document.getElementById('selectedDateLabel').textContent = prettyDate(viewDate);
+
+      if (currentView === 'day') {
+        const filtered = sortTasks(tasks.filter(t => t.date === viewDate && matchesFilterAndSearch(t)));
+        document.getElementById('resultCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'task' : 'tasks'}`;
+        container.innerHTML = filtered.length === 0
+          ? `<div class="empty-state"><span class="emoji">🗓️</span><strong>No tasks for ${escapeHtml(prettyDate(viewDate))}</strong>Use the Add Task panel to schedule something with or without an alarm.</div>`
+          : `<div class="task-list">${filtered.map(t => taskCardHtml(t, false)).join('')}</div>`;
+        return;
+      }
+
+      if (currentView === 'week') {
+        const todayStr = formatLocalDate(new Date());
+        let totalShown = 0;
+        const cols = getWeekDates().map(({ day, dateStr }) => {
+          const dayTasks = sortTasks(tasks.filter(t => t.date === dateStr && matchesFilterAndSearch(t)));
+          totalShown += dayTasks.length;
+          return `
+            <div class="day-column ${dateStr === todayStr ? 'today' : ''}">
+              <div class="day-header">
+                <h3>${day}${dateStr === todayStr ? ' • Today' : ''}</h3>
+                <span class="day-date">${dateStr}</span>
+              </div>
+              ${dayTasks.length === 0
+                ? `<span style="font-size:0.8rem;color:var(--text-muted);padding:6px 2px;">Free day</span>`
+                : dayTasks.map(t => taskCardHtml(t, false)).join('')}
+            </div>
+          `;
+        }).join('');
+        document.getElementById('resultCount').textContent = `${totalShown} ${totalShown === 1 ? 'task' : 'tasks'} this week`;
+        container.innerHTML = `<div class="week-grid">${cols}</div>`;
+        return;
+      }
+
+      const allFiltered = sortTasks(tasks.filter(matchesFilterAndSearch));
+      document.getElementById('resultCount').textContent = `${allFiltered.length} ${allFiltered.length === 1 ? 'task' : 'tasks'}`;
+      container.innerHTML = allFiltered.length === 0
+        ? `<div class="empty-state"><span class="emoji">✨</span><strong>Nothing matches right now</strong>Try clearing your search/filter or add a new task.</div>`
+        : `<div class="task-list">${allFiltered.map(t => taskCardHtml(t, true)).join('')}</div>`;
+    }
+
+    // --- Actions ---
+    function setQuickTimer(minutes) {
+      const target = new Date(Date.now() + minutes * 60000);
+      const timeEl = document.getElementById('taskTime');
+      document.getElementById('taskDate').value = formatLocalDate(target);
+      document.getElementById('enableReminder').checked = true;
+      document.getElementById('reminderFields').classList.remove('hidden');
+      timeEl.value = formatLocalTime(target);
+      timeEl.classList.remove('input-error');
+      showToast(`Alarm set for ${formatLocalTime(target)}`);
+    }
+
+    function shiftSelectedDate(delta) {
+      const picker = document.getElementById('viewDatePicker');
+      const dt = parseLocalDate(picker.value || formatLocalDate(new Date()));
+      dt.setDate(dt.getDate() + delta);
+      const nextStr = formatLocalDate(dt);
+      picker.value = nextStr;
+      document.getElementById('taskDate').value = nextStr;
+      render();
+    }
+
+    function jumpToToday() {
+      const todayStr = formatLocalDate(new Date());
+      document.getElementById('viewDatePicker').value = todayStr;
+      document.getElementById('taskDate').value = todayStr;
+      render();
+    }
+
+    async function addTask(e) {
+      if (e) e.preventDefault();
+      const textInput = document.getElementById('taskText');
+      const dateInput = document.getElementById('taskDate');
+      const timeInput = document.getElementById('taskTime');
+
+      textInput.classList.remove('input-error');
+      dateInput.classList.remove('input-error');
+      timeInput.classList.remove('input-error');
+
+      const text = textInput.value.trim();
+      const date = dateInput.value;
+      const reminderEnabled = document.getElementById('enableReminder').checked;
+      const time = reminderEnabled ? timeInput.value : '';
+
+      if (!text) {
+        textInput.classList.add('input-error');
+        textInput.focus();
+        return showToast('Enter a task description.');
+      }
+      if (!date) {
+        dateInput.classList.add('input-error');
+        dateInput.focus();
+        return showToast('Select a date.');
+      }
+      if (reminderEnabled && !time) {
+        timeInput.classList.add('input-error');
+        timeInput.focus();
+        return showToast('Pick an alarm time or toggle the alarm off.');
+      }
+
+      const task = {
+        id: nextNotifId(),
+        text,
+        date,
+        time,
+        priority: selectedPriority,
+        reminderEnabled,
+        completed: false,
+        alarmFired: false
+      };
+      tasks.push(task);
+      saveTasks();
+      await scheduleNativeNotification(task);
+
+      textInput.value = '';
+      if (currentView === 'day') {
+        document.getElementById('viewDatePicker').value = date;
+      }
+      render();
+      showToast(reminderEnabled ? `Saved with ${time} alarm` : 'Saved locally');
+    }
+
+    async function toggleComplete(id) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      task.completed = !task.completed;
+      if (task.completed) {
+        await cancelNativeNotification(id);
+      } else {
+        task.alarmFired = false;
+        if (desktopAPI && typeof desktopAPI.clearFiredKey === 'function') {
+          desktopAPI.clearFiredKey(id);
+        }
+        await scheduleNativeNotification(task);
+      }
+      saveTasks();
+      render();
+    }
+
+    async function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks();
+      await cancelNativeNotification(id);
+      render();
+      showToast('Task deleted');
+    }
+
+    // --- Edit Modal ---
+    function openEditModal(id) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      editingTaskId = id;
+      document.getElementById('editTaskText').value = task.text;
+      document.getElementById('editTaskDate').value = task.date;
+      document.getElementById('editTaskPriority').value = task.priority;
+      document.getElementById('editEnableReminder').checked = task.reminderEnabled;
+      document.getElementById('editTaskTime').value = task.time || '';
+      document.getElementById('editReminderFields').classList.toggle('hidden', !task.reminderEnabled);
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      editingTaskId = null;
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    async function saveEditedTask() {
+      const task = tasks.find(t => t.id === editingTaskId);
+      if (!task) return closeEditModal();
+
+      const text = document.getElementById('editTaskText').value.trim();
+      const date = document.getElementById('editTaskDate').value;
+      const priority = document.getElementById('editTaskPriority').value;
+      const reminderEnabled = document.getElementById('editEnableReminder').checked;
+      const time = reminderEnabled ? document.getElementById('editTaskTime').value : '';
+
+      if (!text) return showToast('Description cannot be empty.');
+      if (!date) return showToast('Please pick a date.');
+      if (reminderEnabled && !time) return showToast('Pick a time or turn off the alarm.');
+
+      task.text = text;
+      task.date = date;
+      task.priority = priority;
+      task.reminderEnabled = reminderEnabled;
+      task.time = time;
+      task.alarmFired = false;
+
+      if (desktopAPI && typeof desktopAPI.clearFiredKey === 'function') {
+        desktopAPI.clearFiredKey(task.id);
+      }
+      await cancelNativeNotification(task.id);
+      if (!task.completed && task.reminderEnabled) {
+        await scheduleNativeNotification(task);
+      }
+      saveTasks();
+      closeEditModal();
+      render();
+      showToast('Task updated');
+    }
+
+    // --- Alarm Modal ---
+    function stopAlarmSound() {
+      if (alarmRingTimer) {
+        clearInterval(alarmRingTimer);
+        alarmRingTimer = null;
+      }
+      if (customAudioEl) {
+        try {
+          customAudioEl.loop = false;
+          customAudioEl.pause();
+          customAudioEl.currentTime = 0;
+        } catch (_) {}
+      }
+    }
+
+    function triggerAlarmModal(task, sendDesktopNotif) {
+      stopAlarmSound();
+      activeAlarmTaskId = task.id;
+      document.getElementById('alarmText').textContent = `${task.text} (${task.time})`;
+      document.getElementById('alarmModal').classList.add('open');
+
+      if (alarmSoundMode === 'custom' && customAudioEl) {
+        // Loop full custom audio clip smoothly without cutting it off
+        customAudioEl.loop = true;
+        customAudioEl.currentTime = 0;
+        const p = customAudioEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            playSciFiAlert();
+            alarmRingTimer = setInterval(() => playSciFiAlert(), 2500);
+          });
+        }
+        alarmRingTimer = setInterval(() => {
+          if (navigator.vibrate) {
+            try { navigator.vibrate([220, 110, 220]); } catch (_) {}
+          }
+        }, 2500);
+      } else {
+        playChime();
+        alarmRingTimer = setInterval(() => {
+          playChime();
+          if (navigator.vibrate) {
+            try { navigator.vibrate([220, 110, 220]); } catch (_) {}
+          }
+        }, 2500);
+      }
+      if (sendDesktopNotif && desktopAPI && typeof desktopAPI.showNotification === 'function') {
+        desktopAPI.showNotification('Task Reminder', `${task.text} (${task.time})`);
+      }
+      if (desktopAPI && typeof desktopAPI.focusWindow === 'function') {
+        desktopAPI.focusWindow();
+      }
+      if (navigator.vibrate) {
+        try { navigator.vibrate([220, 110, 220]); } catch (_) {}
+      }
+    }
+
+    function dismissAlarm() {
+      stopAlarmSound();
+      activeAlarmTaskId = null;
+      document.getElementById('alarmModal').classList.remove('open');
+    }
+
+    async function completeActiveAlarm() {
+      const id = activeAlarmTaskId;
+      dismissAlarm();
+      if (id !== null && id !== -1) await toggleComplete(id);
+    }
+
+    async function snoozeActiveAlarm(minutes) {
+      const id = activeAlarmTaskId;
+      const task = tasks.find(t => t.id === id);
+      dismissAlarm();
+      if (task) {
+        const dt = new Date(Date.now() + minutes * 60000);
+        task.date = formatLocalDate(dt);
+        task.time = formatLocalTime(dt);
+        task.reminderEnabled = true;
+        task.alarmFired = false;
+        if (desktopAPI && typeof desktopAPI.clearFiredKey === 'function') {
+          desktopAPI.clearFiredKey(task.id);
+        }
+        saveTasks();
+        await scheduleNativeNotification(task);
+        render();
+        showToast(`Snoozed until ${task.time}`);
+      } else if (id === -1) {
+        showToast(`Test alarm snoozed for ${minutes}m`);
+      }
+    }
+
+    function checkAlarmsForeground() {
+      if (desktopAPI) return;
+      const nowMs = Date.now();
+      const MAX_CATCHUP_MS = 10 * 60 * 1000;
+      for (const task of tasks) {
+        if (task.completed || !task.reminderEnabled || !task.time || task.alarmFired) continue;
+        const due = parseTaskDateTime(task.date, task.time);
+        if (!due) continue;
+        const diffMs = nowMs - due.getTime();
+        if (diffMs >= 0 && diffMs <= MAX_CATCHUP_MS) {
+          task.alarmFired = true;
+          saveTasks();
+          triggerAlarmModal(task, false);
+          break;
+        }
+      }
+    }
+
+    // --- Local JSON Export / Import ---
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `task-manager-backup-${formatLocalDate(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup exported');
+    }
+
+    function importBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target.result));
+          if (!Array.isArray(parsed)) throw new Error('Invalid format');
+          tasks = parsed.map(t => ({
+            id: typeof t.id === 'number' && Number.isInteger(t.id) && t.id > 0 ? t.id : nextNotifId(),
+            text: String(t.text || ''),
+            date: String(t.date || formatLocalDate(new Date())),
+            time: t.time || '',
+            priority: ['low', 'medium', 'high'].includes(t.priority) ? t.priority : 'medium',
+            reminderEnabled: Boolean(t.reminderEnabled && t.time),
+            completed: Boolean(t.completed),
+            alarmFired: Boolean(t.alarmFired)
+          }));
+          saveTasks();
+          for (const t of tasks) {
+            if (!t.completed && t.reminderEnabled) await scheduleNativeNotification(t);
+          }
+          render();
+          showToast(`Imported ${tasks.length} tasks`);
+        } catch (_) {
+          showToast('Invalid JSON backup file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // --- Bind All Events & Initialize ---
+    function init() {
+      if (initialized) return;
+      initialized = true;
+
+      const savedTheme = storageGet('task_theme', '') ||
+        (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      applyTheme(savedTheme);
+
+      loadTasks();
+
+      const now = new Date();
+      const todayStr = formatLocalDate(now);
+      const defaultAlarm = new Date(now.getTime() + 60 * 60000);
+      document.getElementById('taskDate').value = todayStr;
+      document.getElementById('viewDatePicker').value = todayStr;
+      document.getElementById('taskTime').value = formatLocalTime(defaultAlarm);
+
+      // Theme toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme') || 'light';
+        const next = cur === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        showToast(next === 'dark' ? 'Dark theme enabled' : 'Light theme enabled');
+      });
+
+      // Alarm sound mode & custom local audio clip
+      alarmSoundMode = storageGet('task_alarm_sound', 'scifi');
+      loadCustomAudioFromDB();
+      document.getElementById('alarmSoundSelect').addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (val === 'custom' && !customAudioEl) {
+          showToast('Upload an MP3/WAV/OGG file first');
+          document.getElementById('audioFileInput').click();
+          return;
+        }
+        alarmSoundMode = val;
+        storageSet('task_alarm_sound', val);
+        showToast(`Alarm sound: ${val === 'scifi' ? 'Sci-Fi HUD Alert' : val === 'chime' ? 'Classic Chime' : 'Custom Audio'}`);
+      });
+      document.getElementById('uploadAudioBtn').addEventListener('click', () => {
+        document.getElementById('audioFileInput').click();
+      });
+      document.getElementById('audioFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        try {
+          await saveCustomAudioToDB(file);
+          if (customAudioUrl) URL.revokeObjectURL(customAudioUrl);
+          customAudioUrl = URL.createObjectURL(file);
+          customAudioName = file.name;
+          customAudioEl = new Audio(customAudioUrl);
+          customAudioEl.preload = 'auto';
+          alarmSoundMode = 'custom';
+          storageSet('task_alarm_sound', 'custom');
+          updateAudioUI();
+          showToast(`Saved custom audio: ${file.name}`);
+        } catch (_) {
+          showToast('Could not save audio file on this device');
+        }
+      });
+      document.getElementById('removeAudioBtn').addEventListener('click', async () => {
+        await deleteCustomAudioFromDB();
+        showToast('Custom audio removed');
+      });
+
+      // Sound test
+      document.getElementById('testSoundBtn').addEventListener('click', () => {
+        stopAlarmSound();
+        playChime();
+        showToast('Alarm sound played');
+      });
+
+      // Full end-to-end alarm test (modal + repeating chime + desktop notif)
+      document.getElementById('testAlarmBtn').addEventListener('click', () => {
+        showToast('Test alarm firing in 3 seconds…');
+        setTimeout(() => {
+          triggerAlarmModal({
+            id: -1,
+            text: 'Test Alarm — Complete, Snooze, or Dismiss',
+            time: formatLocalTime(new Date())
+          }, true);
+        }, 3000);
+      });
+
+      // Add task form
+      document.getElementById('taskForm').addEventListener('submit', addTask);
+
+      // Reminder toggles
+      document.getElementById('enableReminder').addEventListener('change', (e) => {
+        document.getElementById('reminderFields').classList.toggle('hidden', !e.target.checked);
+      });
+      document.getElementById('editEnableReminder').addEventListener('change', (e) => {
+        document.getElementById('editReminderFields').classList.toggle('hidden', !e.target.checked);
+      });
+
+      // Quick timer chips
+      document.querySelectorAll('[data-quick-minutes]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setQuickTimer(parseInt(btn.getAttribute('data-quick-minutes'), 10));
+        });
+      });
+
+      // Priority buttons
+      document.querySelectorAll('#priorityGroup .prio-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#priorityGroup .prio-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedPriority = btn.getAttribute('data-prio');
+        });
+      });
+
+      // View tabs
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentView = btn.getAttribute('data-view');
+          render();
+        });
+      });
+
+      // Filter chips
+      document.querySelectorAll('.filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          currentFilter = chip.getAttribute('data-filter');
+          render();
+        });
+      });
+
+      // Search & Date Nav
+      document.getElementById('searchInput').addEventListener('input', render);
+      document.getElementById('viewDatePicker').addEventListener('change', render);
+      document.getElementById('prevDayBtn').addEventListener('click', () => shiftSelectedDate(-1));
+      document.getElementById('nextDayBtn').addEventListener('click', () => shiftSelectedDate(1));
+      document.getElementById('todayBtn').addEventListener('click', jumpToToday);
+
+      // Backup buttons
+      document.getElementById('exportBtn').addEventListener('click', exportBackup);
+      document.getElementById('importBtn').addEventListener('click', () => {
+        document.getElementById('importFile').click();
+      });
+      document.getElementById('importFile').addEventListener('change', (e) => {
+        importBackup(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      // Event delegation for task card actions (toggle / edit / delete)
+      document.getElementById('viewContainer').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = parseInt(btn.getAttribute('data-id'), 10);
+        if (!id) return;
+        if (action === 'toggle') toggleComplete(id);
+        else if (action === 'edit') openEditModal(id);
+        else if (action === 'delete') deleteTask(id);
+      });
+
+      // Modal buttons
+      document.getElementById('editCancelBtn').addEventListener('click', closeEditModal);
+      document.getElementById('editSaveBtn').addEventListener('click', saveEditedTask);
+      document.getElementById('alarmCompleteBtn').addEventListener('click', completeActiveAlarm);
+      document.getElementById('alarmSnoozeBtn').addEventListener('click', () => snoozeActiveAlarm(5));
+      document.getElementById('alarmDismissBtn').addEventListener('click', dismissAlarm);
+
+      // Clear validation error outline on typing
+      document.getElementById('taskText').addEventListener('input', (e) => e.target.classList.remove('input-error'));
+      document.getElementById('taskTime').addEventListener('input', (e) => e.target.classList.remove('input-error'));
+
+      render();
+      initAlarmEngine();
+      setInterval(checkAlarmsForeground, 2000);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+</script>
+</body>
+</html>
